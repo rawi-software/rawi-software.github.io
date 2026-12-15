@@ -1,0 +1,13 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sudoku Kompass – Herausforderung</title><link rel="stylesheet" href="../../stil.css"></head><body><main>
+<nav><a href="../">Sudoku Kompass</a><a href="../support.html">Support</a><a href="../datenschutz.html">Datenschutz</a><a href="../impressum.html">Impressum</a></nav>
+<h1>Ein Freund fordert dich heraus</h1>
+<div class="karte"><p id="text">Spiele dasselbe Sudoku wie dein Freund und versuche, schneller zu sein.</p>
+<p><a id="store" href="https://apps.apple.com/de/app/sudoku-kompass/id6758682981"><strong>Sudoku Kompass im App Store laden</strong></a></p>
+<p><small>Ist die App schon auf deinem iPhone oder iPad, öffne diesen Link direkt aus der Nachricht, dann startet die Herausforderung in der App. Hier auf der Webseite wird nichts gespeichert.</small></p></div>
+<script>
+var m=(location.search.match(/SK1-([1-6])-[FTP]-[0-9]{81}-([0-9]{1,6})/)||[]);
+if(m.length){var t=+m[2],mm=("0"+Math.floor(t/60)).slice(-2),ss=("0"+t%60).slice(-2);
+document.getElementById("text").textContent="Dein Freund hat Stufe "+m[1]+" in "+mm+":"+ss+" gelöst. Schaffst du es schneller?";}
+</script>
+</main></body></html>
