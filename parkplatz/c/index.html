@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Parkplatz-Knoten Duell</title>
+<style>
+:root{--bg:#eef0ea;--fg:#1d2320;--card:#fff;--road:#59605c;--line:#737b76}
+@media (prefers-color-scheme:dark){:root{--bg:#141816;--fg:#e8ebe6;--card:#232926;--road:#343b37;--line:#4a524d}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,sans-serif}
+main{max-width:440px;margin:auto;padding:12px}
+h1{font-size:1.35rem;margin:4px 0 10px}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;align-items:center}
+button,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:42px}
+button.on{background:#1f6f54;color:#fff;border-color:#1f6f54}
+button:disabled{opacity:.4}
+#wrap{position:relative;padding-right:4%}
+#board{position:relative;aspect-ratio:1;background:var(--road);border-radius:10px;touch-action:none;
+background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:calc(100%/6) calc(100%/6)}
+#go{position:absolute;left:0;top:0;right:4%;bottom:0;background:#1f6f54;color:#fff;font-size:1.3rem;font-weight:700;border:0;border-radius:10px}
+textarea,input{font:inherit;width:100%;box-sizing:border-box;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);padding:8px}
+a.btn{display:inline-block;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit;text-decoration:none}
+#ziel{font-weight:700;margin:6px 0}
+@media (min-width:700px) and (min-height:900px){main{zoom:1.45}}
+#exit{position:absolute;right:0;top:33.33%;height:16.66%;width:4%;background:#e0b020;border-radius:0 6px 6px 0}
+.v{transition:left .4s,top .4s;position:absolute;box-sizing:border-box;border:3px solid transparent;cursor:grab;user-select:none}
+.v i{display:block;width:100%;height:100%;border-radius:10px;box-shadow:inset 0 -4px 0 #0004,inset 0 0 0 2px #fff3}
+#msg{min-height:1.4em;font-weight:600}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body><main>
+<h1>Parkplatz-Knoten</h1>
+<div class="row" id="play">
+<select id="lvl" aria-label="Stufe"></select><select id="num" aria-label="Aufgabe"></select><button id="edit">Editor</button><button id="delown" hidden>Karte löschen</button></div>
+<div class="row" id="tools" hidden></div>
+<p id="ziel"></p><div id="wrap"><div id="board"></div><button id="go" hidden>▶ Start – die Zeit läuft</button><div id="exit"></div></div>
+<p id="msg" role="status"></p><div id="info"></div>
+<div class="row" id="ctl"><button id="undo">Zurück</button><button id="reset">Neu</button><button id="next">Weiter</button></div>
+<div class="row"><select id="gl" aria-label="Schwierigkeit neuer Aufgaben"></select><button id="gen">Neue Aufgabe erzeugen</button></div>
+<div class="row"><button id="hs">Bestzeiten</button><button id="ch" hidden>Freund herausfordern</button></div>
+<div id="share" hidden><textarea id="txt" rows="5" readonly aria-label="Nachricht"></textarea><div class="row"><button id="copy">Kopieren</button><a class="btn" id="sms">iMessage</a><a class="btn" id="mail">Mail</a></div></div>
+<div id="list" hidden></div>
+<div class="row"><input id="code" placeholder="Herausforderung hier einfügen" aria-label="Herausforderung einfügen"></div>
+<p><small>Ziehe die Fahrzeuge längs ihrer Richtung. Das rote Auto muss rechts an die gelbe Ausfahrt. Ein Zug = ein Fahrzeug beliebig weit.</small></p>
+<p><small><a href="../" style="color:inherit">Info</a> · <a href="../datenschutz.html" style="color:inherit">Datenschutz</a> · <a href="../impressum.html" style="color:inherit">Impressum</a></small></p>
+</main>
+<script>
+const L=[["h221h521h421h324h423v521v322v120v421","h223h424h321v520h520v522h123h422","h223v123h020h323h120h433v530v032h520h123v223","h220h033h333v521h521v222h432h524h121v024","h220v533h423h320h020v431h023v321h130v521","h222h124h121v020h330h424h022h024h421v522v324","h221v522v424h024v422h520v322h421h132","h220h424v530h032v221v422v024h524","h223h521v524v424v522h024h124h022v130h320","h221v123h422h131h024v521h424h323v421h031h521"],["h220h320v020h124h432h520v222h021v532h121","h220h423v223h120v431v221h521v521h524","h221h024h322v120h421h022v422v020h320h520v524h423h124v522","h221h030h023h120h424h524v333v024v421v521h122","h222h024v320v422v121v220h124v424v532","h222v022v424h023h124v220v121v422v522","h222v524h024h423h322h532h324v421v122v521v022v220","h222v533v431h024h130v123h523v521v223v024v022h521","h221v524h322h022h120h124v024v321v422h521v123v522h024","h220v322v124v521h321v221v024h022h422v020h524h123h424h522"],["h220v533h330v322h031v431v024h120v521h024h431h523","h221h024v030h420h122v120h324h422h022v322v424h520","h221h321v422v522v524v220h124h024h522v424v330h520h422","h221h522h422h022v331v124v120v020v524v423h330h024v024h124","h221v032h023v333h520v522v423v220v120v421v321","h222h530v522h424v132v324v030v431v223v520v120","h222v121v123h524v521h332v021v023h423v430v224v523","h223v423v023v133h524v531h322v324v121v221h022","h220v324v224v222v520v321v421v120h023h520v532","h221v233v322v422v023h423h122h020h520v123h124h022v021"],["h222h321v224v021h020v121v320v522v432v033h523h124","h220v024h431h322v532v221v423v120h032h532h320v321","h220v222v333v430h022v224v120v522h524v520v321","h222h020v323h124v223h424v320v422h523h320h521v121v522","h220h124h023h430h524v323h021h522v532v020h122v222v423","h220v020v520h524v324h022v422v532v120v420v221v233v322","h221h022h321v523h124v224h523h323h423h024v321v021v023v120","h222v021h423v431h131v224v520v523h322h520v023h020","h220v020v221h031h024h524v422h322h521h424h320v531v324","h221v422v322v223v533v420v320h030v021h423h530v521h320"]],N=["Leicht","Mittel","Schwer","Experte"];
+const CARDS=[];
+const CL=n=>n<=10?0:n<=20?1:n<=30?2:3,RANGE=[[9,15],[16,22],[26,32],[38,51]];
+const COL=["#d8342c","#2f7ed8","#2e9e5b","#e8a317","#8e5bc4","#17a2a8","#e46f9b","#8a6d4b","#6b8e23","#4556b5","#d96b1f","#7d8a99","#b8b032","#a0405a","#3f9f8f","#c9c4b0","#5a7d9a","#9c7fd0"];
+const EXTRA=[];
+const $=i=>document.getElementById(i),B=$('board');
+const CARDCOL={};[["A","#d8342c","rot"],["G","#7bc043","hellgrün"],["Y","#f2cc0c","gelb"],["P","#a98bd6","flieder"],["B","#2456b8","blau"],["O","#ee8a12","orange"],["L","#35a7e0","hellblau"],["K","#ee8bb0","rosa"],["I","#5a3d9e","violett"],["H","#1e8a4c","grün"],["E","#1e8a4c","grün"],["W","#c9ccd1","weiß"],["T","#e5d39a","beige"],["M","#e8d820","zitronengelb"],["N","#8a5a2b","braun"],["V","#8a8f1e","oliv"]].forEach(([ch,col,name])=>{CARDCOL[ch]=COL.length;COL.push(col);EXTRA.push(name)});
+let best={};try{best=JSON.parse(localStorage.getItem('pk-best'))||{}}catch(e){}
+let k=CARDS.length?4:0,n=0,V=[],pos=[],hist=[],editing=false,tool='red',custom=null,opt=0,helped=false;
+const parse=s=>s.includes(' ')?grid(s):s.match(/.{4}/g).map(a=>({h:a[0]=='h',line:+a[1],len:+a[2],p:+a[3]}));
+function grid(g){const s=g.replace(/ /g,'');return[...new Set(s.replace(/\./g,''))].sort().map(ch=>{const c=[...s].flatMap((x,i)=>x===ch?[i]:[]),h=c[1]-c[0]===1;return{h,len:c.length,line:h?c[0]/6|0:c[0]%6,p:h?c[0]%6:c[0]/6|0,c:CARDCOL[ch]}})}
+const cells=(v,p)=>Array.from({length:v.len},(_,i)=>v.h?v.line*6+p+i:(p+i)*6+v.line);
+function occ(ps,skip){const o=new Set;V.forEach((v,i)=>{if(i!==skip)cells(v,ps[i]).forEach(c=>o.add(c))});return o}
+function range(ps,i){const v=V[i],o=occ(ps,i),free=q=>q>=0&&q<=6-v.len&&!cells(v,q).some(c=>o.has(c));let a=ps[i],b=ps[i];while(free(a-1))a--;while(free(b+1))b++;return[a,b]}
+/* Breitensuche: kürzester Weg zur Ausfahrt */
+function solve(start){const key=a=>a.join(''),seen=new Map([[key(start),null]]),q=[start];
+ for(let h=0;h<q.length&&seen.size<600000;h++){const s=q[h];
+  if(s[0]===4){const path=[];let c=s;while(seen.get(key(c))){const e=seen.get(key(c));path.unshift(e.m);c=e.from}return path}
+  for(let i=0;i<V.length;i++){const[a,b]=range(s,i);for(let p=a;p<=b;p++){if(p===s[i])continue;const t=s.slice();t[i]=p;const kk=key(t);if(!seen.has(kk)){seen.set(kk,{from:s,m:[i,p]});q.push(t)}}}}
+ return null}
+function place(d,i){const v=V[i],x=v.h?pos[i]:v.line,y=v.h?v.line:pos[i];d.style.cssText=`left:${x*100/6}%;top:${y*100/6}%;width:${(v.h?v.len:1)*100/6}%;height:${(v.h?1:v.len)*100/6}%`}
+function draw(){B.textContent='';V.forEach((v,i)=>{const d=document.createElement('div');d.className='v';d.innerHTML=`<i style="background:${COL[v.c??i%18]}"></i>`;place(d,i);d.dataset.i=i;B.append(d)});status()}
+const solved=()=>V.length&&pos[0]===4;
+/* Selbst gebaute Karten: bleiben nur auf diesem Gerät */
+let OWN=[];try{OWN=JSON.parse(localStorage.getItem('pk-own'))||[]}catch(e){}
+const bid=()=>k===7?'o'+OWN[n].id:k+'-'+n;
+function status(){const id=custom?'':bid();
+ $('info').textContent=editing?'':`Züge: ${hist.length}`+(custom?'':` · Minimum: ${opt}`+(best[id]?` · Bestwert: ${best[id]}`:''));
+ $('undo').disabled=!hist.length;$('next').hidden=!!custom;
+ if(!editing&&solved()){$('msg').textContent=`Geschafft in ${hist.length} Zügen!`;if(!custom&&!helped&&(!best[id]||hist.length<best[id])){best[id]=hist.length;try{localStorage.setItem('pk-best',JSON.stringify(best))}catch(e){}fillNum()}}}
+function fillNum(){$('num').innerHTML=L[k].map((_,i)=>`<option value="${i}">${k===4?'Karte '+CARDS[i][0]+' · '+N[CL(CARDS[i][0])]:(k===7?'Karte '+OWN[i].id:'Aufgabe '+(i+1))}${best[k===7?'o'+OWN[i].id:k+'-'+i]?' ✓':''}</option>`).join('')||'<option>–</option>';$('num').value=n}
+function load(){custom=null;$('delown').hidden=k!==7;V=parse(L[k][n]);pos=V.map(v=>v.p);hist=[];helped=false;opt=solve(pos).length;$('msg').textContent='';fillNum();draw()}
+let drag=null;
+B.addEventListener('pointerdown',e=>{
+ const r=B.getBoundingClientRect(),s=r.width/6;
+ if(editing){editAt(Math.floor((e.clientX-r.left)/s),Math.floor((e.clientY-r.top)/s));return}
+ const d=e.target.closest('.v');if(!d||solved()||drag)return;const i=+d.dataset.i,[a,b]=range(pos,i);
+ drag={d,i,a,b,s,start:pos[i],c:V[i].h?e.clientX:e.clientY,cur:pos[i]};B.setPointerCapture(e.pointerId)});
+B.addEventListener('pointermove',e=>{if(!drag)return;const{d,i,a,b,s,start,c}=drag;
+ drag.cur=Math.max(a,Math.min(b,start+((V[i].h?e.clientX:e.clientY)-c)/s));d.style[V[i].h?'left':'top']=drag.cur*100/6+'%'});
+function end(){if(!drag)return;const{d,i,start,cur}=drag;drag=null;const p=Math.round(cur);
+ if(p!==start){hist.push(pos.slice());pos[i]=p;$('msg').textContent=''}place(d,i);status()}
+B.addEventListener('pointerup',end);B.addEventListener('pointercancel',end);
+$('undo').onclick=()=>{if(hist.length){pos=hist.pop();$('msg').textContent='';draw()}};
+$('reset').onclick=()=>{if(hist.length)pos=hist[0];hist=[];helped=false;$('msg').textContent='';draw()};
+$('next').onclick=()=>{n++;if(n>=L[k].length){n=0;k=k===7?7:k===4?0:(k+1)%4;$('lvl').value=k}load()};
+L[4]=CARDS.map(c=>c[1]);L[5]=[];L[7]=OWN.map(o=>o.g);
+const OWNNAME=CARDS.length?'Selbst gebaut':'Meine Karten';
+$('lvl').innerHTML=(CARDS.length?'<option value="4">Meine Karten</option>':'')+N.map((t,i)=>`<option value="${i}">${t}</option>`).join('');if(OWN.length)$('lvl').add(new Option(OWNNAME,'7'));$('lvl').value=k;
+$('lvl').onchange=e=>{k=+e.target.value;n=0;load()};$('num').onchange=e=>{n=+e.target.value;load()};
+/* Editor */
+const T=[['red','Rotes Auto',true,2],['h2','Auto ↔',true,2],['v2','Auto ↕',false,2],['h3','Lkw ↔',true,3],['v3','Lkw ↕',false,3],['del','Löschen']];
+function tools(){$('tools').innerHTML=T.map(t=>`<button data-t="${t[0]}" class="${t[0]===tool?'on':''}">${t[1]}</button>`).join('')+'<button data-t="clear">Leeren</button><button data-t="go">Spielen</button><button data-t="save">Speichern</button><button data-t="back">Abbrechen</button>'}
+function editor(on){editing=on;$('tools').hidden=!on;$('play').hidden=on;$('ctl').hidden=on}
+function editAt(x,y){const c=y*6+x,hit=V.findIndex((v,i)=>cells(v,pos[i]).includes(c));
+ if(tool==='del'){if(hit>=0){V.splice(hit,1);pos.splice(hit,1)}}
+ else{const t=T.find(t=>t[0]===tool),red=tool==='red',v={h:t[2],len:t[3],line:red?2:t[2]?y:x};
+  const p=Math.min(t[2]?x:y,6-v.len),hasRed=V.length&&V[0].red;
+  const o=new Set;V.forEach((w,i)=>{if(!(red&&w.red))cells(w,pos[i]).forEach(z=>o.add(z))});
+  if(cells(v,p).some(z=>o.has(z))){$('msg').textContent='Da ist kein Platz.';return}
+  if(!red&&v.h&&v.line===2){$('msg').textContent='In der Ausfahrtsreihe darf nur das rote Auto quer stehen.';return}
+  if(red){v.red=true;if(hasRed){V.shift();pos.shift()}V.unshift(v);pos.unshift(p)}else{V.push(v);pos.push(p)}}
+ $('msg').textContent='Tippe auf das linke bzw. obere Feld des Fahrzeugs.';draw()}
+/* Farbe: Rot bleibt dem Zielauto vorbehalten */
+const baseDraw=draw;draw=function(){baseDraw();if(editing&&V.length&&!V[0].red)[...B.children].forEach((d,i)=>d.firstChild.style.background=COL[(i+1)%18])};
+$('edit').onclick=()=>{editor(true);tool='red';V=[];pos=[];hist=[];tools();$('msg').textContent='Stelle deine Karte nach, dann „Spielen".';draw()};
+$('tools').onclick=e=>{const t=e.target.dataset.t;if(!t)return;
+ if(t==='back'){editor(false);load()}
+ else if(t==='clear'){V=[];pos=[];draw()}
+ else if(t==='go'){if(!V.length||!V[0].red){$('msg').textContent='Setze zuerst das rote Auto.';return}
+  $('msg').textContent='Prüfe …';setTimeout(()=>{const path=solve(pos);if(!path){$('msg').textContent='Keine Lösung gefunden. Bitte Aufstellung prüfen.';return}
+   custom=true;editor(false);$('play').hidden=false;hist=[];helped=false;$('msg').textContent=`Eigene Karte: lösbar in ${path.length} Zügen.`;draw()},30)}
+ else if(t==='save')saveOwn();
+ else{tool=t;tools()}};
+function saveOwn(){if(!V.length||!V[0].red){$('msg').textContent='Setze zuerst das rote Auto.';return}
+ $('msg').textContent='Prüfe …';setTimeout(()=>{if(!editing)return;const path=solve(pos);if(!path){$('msg').textContent='Keine Lösung gefunden. Bitte Aufstellung prüfen.';return}
+  const g=V.map((v,i)=>(v.h?'h':'v')+v.line+v.len+pos[i]).join('');let i=OWN.findIndex(o=>o.g===g);
+  if(i<0){const list=OWN.concat({id:OWN.reduce((m,o)=>Math.max(m,o.id),0)+1,g});
+   try{localStorage.setItem('pk-own',JSON.stringify(list))}catch(e){$('msg').textContent='Speichern nicht möglich.';return}
+   OWN=list;L[7]=OWN.map(o=>o.g);i=OWN.length-1}
+  if(!$('lvl').querySelector('[value="7"]'))$('lvl').add(new Option(OWNNAME,'7'));
+  editor(false);k=7;n=i;$('lvl').value=7;load();$('msg').textContent=`Gespeichert als Karte ${OWN[i].id}: lösbar in ${path.length} Zügen.`},30)}
+$('delown').onclick=()=>{if(k!==7||!confirm(`Karte ${OWN[n].id} löschen?`))return;
+ delete best['o'+OWN[n].id];delete times[pid()];OWN.splice(n,1);L[7]=OWN.map(o=>o.g);
+ try{localStorage.setItem('pk-own',JSON.stringify(OWN));localStorage.setItem('pk-best',JSON.stringify(best));localStorage.setItem('pk-times',JSON.stringify(times))}catch(e){}
+ if(OWN.length)n=Math.min(n,OWN.length-1);else{$('lvl').querySelector('[value="7"]').remove();k=0;n=0;$('lvl').value=0}load()};
+/* Generator: läuft im Hintergrund, verändert Aufstellungen Schritt für Schritt Richtung schwerer */
+function worker(){
+ const R=x=>Math.random()*x|0;
+ const cell=(v,p,j)=>v.h?v.line*6+p+j:(p+j)*6+v.line;
+ function analyse(V){
+  const W=V.map((_,i)=>8**i),get=(s,i)=>Math.floor(s/W[i])%8,g=new Int8Array(36);
+  function nb(s,f){g.fill(0);const P=V.map((v,i)=>get(s,i));V.forEach((v,i)=>{for(let j=0;j<v.len;j++)g[cell(v,P[i],j)]=1});
+   V.forEach((v,i)=>{const p=P[i];for(let q=p-1;q>=0&&!g[cell(v,q,0)];q--)f(s+(q-p)*W[i]);for(let q=p+1;q+v.len<=6&&!g[cell(v,q,v.len-1)];q++)f(s+(q-p)*W[i])})}
+  const s0=V.reduce((a,v,i)=>a+v.p*W[i],0),all=new Set([s0]),st=[s0];
+  while(st.length){nb(st.pop(),t=>{if(!all.has(t)){all.add(t);st.push(t)}});if(all.size>40000)return null}
+  const dist=new Map,q=[];for(const s of all)if(get(s,0)===4){dist.set(s,0);q.push(s)}
+  if(!q.length)return null;
+  for(let h=0;h<q.length;h++){const d=dist.get(q[h])+1;nb(q[h],t=>{if(!dist.has(t)){dist.set(t,d);q.push(t)}})}
+  return{max:dist.get(q[q.length-1]),dist,get}}
+ function add(V){for(let t=0;t<40;t++){const h=R(2)===1,len=R(4)?2:3,line=R(6),p=R(7-len);if(h&&line===2)continue;const v={h,line,len,p};
+   const o=new Set(V.flatMap(w=>Array.from({length:w.len},(_,j)=>cell(w,w.p,j))));
+   if(Array.from({length:len},(_,j)=>cell(v,p,j)).some(c=>o.has(c)))continue;V.push(v);return}}
+ const fresh=()=>{const V=[{h:true,line:2,len:2,p:R(3)}];for(let i=8+R(5);i>0;i--)add(V);return V};
+ onmessage=e=>{const[lo,hi]=e.data,end=Date.now()+45000;let V=fresh(),A=analyse(V),stale=0,best=null;
+  while(Date.now()<end){
+   const W=V.map(v=>({...v}));if(W.length>1&&(R(3)||W.length>12))W.splice(1+R(W.length-1),1);if(W.length<13)add(W);if(R(3)===0&&W.length<12)add(W);
+   const B=analyse(W);
+   if(B&&(!A||B.max>=A.max)){stale=!A||B.max>A.max?0:stale+1;V=W;A=B;
+    /* Startstellung = schwerste erreichbare im Zielbereich */
+    const s=[...A.dist].filter(x=>x[1]===Math.min(hi,A.max));
+    const t=s[R(s.length)][0],pz=V.map((v,i)=>({...v,p:A.get(t,i)}));V=pz;
+    if(!best||A.max>best.d)best={d:Math.min(hi,A.max),V:pz};
+    if(A.max>=lo)break;
+    postMessage({busy:best.d})}
+   else stale++;
+   if(stale>300){V=fresh();A=analyse(V);stale=0}}
+  postMessage({done:best})}}
+$('gl').innerHTML=N.map((t,i)=>`<option value="${i}">${t} (${RANGE[i][0]}–${RANGE[i][1]} Züge)</option>`).join('');
+const W=new Worker(URL.createObjectURL(new Blob(['('+worker+')()'],{type:'text/javascript'})));
+W.onmessage=e=>{const m=e.data;if('busy' in m){$('msg').textContent=`Suche … bisher ${m.busy} Züge`;return}
+ $('gen').disabled=false;const b=m.done;if(!b){$('msg').textContent='Nichts gefunden, bitte nochmal.';return}
+ if(editing)editor(false);
+ L[5].push(b.V.map(v=>(v.h?'h':'v')+v.line+v.len+v.p).join(''));k=5;n=L[5].length-1;
+ if(!$('lvl').querySelector('[value="5"]'))$('lvl').add(new Option('Neu erzeugt','5'));$('lvl').value=5;delete best['5-'+n];load();
+ if(b.d<RANGE[+$('gl').value][0])$('msg').textContent=`Schwerste gefundene Aufgabe: ${b.d} Züge.`};
+$('gen').onclick=()=>{$('gen').disabled=true;$('msg').textContent='Suche …';W.postMessage(RANGE[+$('gl').value])};
+/* Zeiten, Bestenliste, Herausforderung */
+const DUEL='https://rawi-software.github.io/parkplatz/c/';
+let T0=0,TE=0,done=false,rival=null,times={};
+try{times=JSON.parse(localStorage.getItem('pk-times'))||{}}catch(e){}
+const mmss=s=>String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+const isCard=()=>k===4;
+const pid=()=>isCard()?'K'+CARDS[n][0]:L[k][n];
+const label=()=>k===7?'Eigene Karte '+OWN[n].id:isCard()?'Karte '+CARDS[n][0]:k===6?'Herausforderung':k===5?'Neu erzeugt '+(n+1):N[k]+' '+(n+1);
+function ziel(){if(editing){$('ziel').textContent='';$('ch').hidden=true;return}
+ const mine=!custom&&times[pid()]&&times[pid()][0],sec=T0?Math.round(((TE||Date.now())-T0)/1000):0;
+ $('ziel').textContent=custom?'':`Zeit ${mmss(sec)}`+(mine?` · Bestzeit ${mmss(mine.t)}`:'')+(rival&&k===6?` · Zu schlagen ${mmss(rival.t)} (${rival.m} Züge)`:'');
+ $('ch').hidden=!mine;$('ch').textContent=isCard()?'Bestzeit teilen':'Freund herausfordern'}
+setInterval(()=>{if(T0&&!TE&&!editing)ziel()},500);
+function arm(){T0=TE=0;done=false;$('go').hidden=!!custom;$('share').hidden=true;ziel()}
+const baseStatus=status;status=function(){baseStatus();
+ if(!editing&&!custom&&solved()&&T0&&!done){done=true;TE=Date.now();
+  if(!helped){const sec=Math.max(1,Math.round((TE-T0)/1000)),a=times[pid()]||(times[pid()]=[]);
+   a.push({t:sec,m:hist.length,d:new Date().toLocaleDateString('de-DE'),l:label()});a.sort((x,y)=>x.t-y.t||x.m-y.m);a.splice(5);
+   try{localStorage.setItem('pk-times',JSON.stringify(times))}catch(e){}
+   $('msg').textContent=`Geschafft in ${mmss(sec)} mit ${hist.length} Zügen!`+(a[0].t===sec?' Bestzeit!':'');
+   if(rival&&k===6)$('msg').textContent+=sec<rival.t?' Du warst schneller!':sec===rival.t?' Gleichstand.':` ${mmss(sec-rival.t)} langsamer.`}
+  else $('msg').textContent='Gelöst mit Hilfe – zählt nicht für die Bestzeit.'}
+ ziel()};
+const baseLoad=load;load=function(){baseLoad();arm()};
+$('go').onclick=()=>{T0=Date.now();$('go').hidden=true;ziel()};
+$('reset').onclick=()=>{pos=(custom?(hist[0]||pos):V.map(v=>v.p)).slice();hist=[];helped=false;$('msg').textContent='';arm();draw()};
+$('edit').addEventListener('click',()=>{$('delown').hidden=true;$('go').hidden=true;$('share').hidden=true;ziel()});
+$('hs').onclick=()=>{const a=Object.values(times).filter(x=>x.length);$('list').hidden=!$('list').hidden;
+ $('list').innerHTML=a.length?a.map(x=>`<p><b>${x[0].l}</b><br>`+x.map((e,i)=>`${i+1}. ${mmss(e.t)} · ${e.m} Züge · ${e.d}`).join('<br>')+'</p>').join(''):'<p>Noch keine Bestzeiten.</p>'};
+$('ch').onclick=()=>{const e=times[pid()][0],c=`${pid()}-${e.t}-${e.m}`;
+ const text=isCard()?`Parkplatz-Knoten, ${label()}: Ich habe sie in ${mmss(e.t)} mit ${e.m} Zügen gelöst. Schaffst du es schneller?`:`Parkplatz-Knoten: Ich habe das Rätsel in ${mmss(e.t)} mit ${e.m} Zügen gelöst. Schaffst du es schneller?\n\n${DUEL}#d-${c}\n\nFalls der Link das Rätsel nicht direkt öffnet, diesen Code im Spiel einfügen: PK1-${c}`;
+ const app=window.webkit?.messageHandlers?.share;if(app){app.postMessage(text);return}
+ $('txt').value=text;$('sms').href='sms:&body='+encodeURIComponent(text);$('mail').href='mailto:?subject='+encodeURIComponent('Herausforderung: Parkplatz-Knoten')+'&body='+encodeURIComponent(text);$('share').hidden=false};
+$('copy').onclick=()=>{const fail=()=>{$('txt').select();$('msg').textContent='Bitte den Text markiert halten und kopieren.'};
+ try{navigator.clipboard.writeText($('txt').value).then(()=>$('msg').textContent='Kopiert. Jetzt in iMessage oder Mail einfügen.',fail)}catch(e){fail()}};
+function accept(text){const m=/(?:PK1-|d-)((?:[hv][0-5][23][0-4]){1,16})-(\d{1,5})-(\d{1,3})/.exec(text||'');if(!m)return false;
+ const v=parse(m[1]),all=v.flatMap(x=>cells(x,x.p));
+ if(!v[0].h||v[0].line!==2||v[0].len!==2||v.some(x=>x.p+x.len>6)||new Set(all).size!==all.length)return false;
+ V=v;if(!solve(v.map(x=>x.p)))return false;
+ if(editing)editor(false);rival={t:+m[2],m:+m[3]};L[6]=[m[1]];k=6;n=0;
+ if(!$('lvl').querySelector('[value="6"]'))$('lvl').add(new Option('Herausforderung','6'));$('lvl').value=6;load();return true}
+$('code').oninput=e=>{if(!e.target.value)return;if(accept(e.target.value)){e.target.value='';$('msg').textContent='Herausforderung geladen.'}else $('msg').textContent='Kein gültiger Code erkannt.'};
+addEventListener('hashchange',()=>accept(location.hash));
+/* Stand beim Neuladen erhalten */
+window.claude?.hot?.snapshot(()=>({k,n,V,pos,hist,custom,helped,editing,tool,made:L[5]}));
+function start(s){if(s&&s.V){L[5]=s.made||[];if(L[5].length)$('lvl').add(new Option('Neu erzeugt','5'));k=L[s.k]&&L[s.k].length?s.k:4;n=s.n;$('lvl').value=k;load();({V,pos,hist,custom,helped,tool}=s);if(s.editing){editor(true);tools()}else if(!custom)opt=solve(V.map(v=>v.p)).length;draw()}else load()}
+const boot=s=>{start(s);if(!(s&&s.V))accept(location.hash);else arm()};
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+</script></body></html>
